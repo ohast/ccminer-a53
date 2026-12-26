@@ -5,8 +5,8 @@ A Verus (VerusHash 2.3) CPU miner for ARM64 phones and boards, tuned per CPU cor
 Based on [Oink70/CCminer-ARM-optimized](https://github.com/Oink70/CCminer-ARM-optimized), which is based on
 [monkins1010/ccminer (ARM)](https://github.com/monkins1010/ccminer/tree/ARM). No dev fee, no donation code.
 
-**Newest version: 3.8.3-4-percore3 (25 December 2026).** The Galaxy S8 is about 4% faster on VerusHash 2.3, and the miner no longer
-pauses while it waits for the next pool job. See [what is new](#what-is-new-december-2026) and
+**Newest version: 3.8.3-4-percore4 (26 December 2026).** The Galaxy S8's small cores are about 17% faster on VerusHash 2.3,
+which makes the whole phone about 5% faster. See [what is new](#what-is-new-december-2026) and
 [what we learned tuning the S8](#what-we-learned-tuning-the-galaxy-s8).
 
 ## What is different in this fork
@@ -16,7 +16,7 @@ pauses while it waits for the next pool job. See [what is new](#what-is-new-dece
 - Shares are fully checked on the phone before they are sent, so the pool does not get "low difficulty" shares.
 - One-step install scripts for Termux and UserLAnd.
 
-Current version: **3.8.3-4-percore3** (shown when the miner starts).
+Current version: **3.8.3-4-percore4** (shown when the miner starts).
 
 ## Speed
 
@@ -24,16 +24,18 @@ VerusHash 2.3 on our own phones, all 8 cores, mean after the first 5 minutes:
 
 | Phone | Chip | VerusHash 2.3 | Measured |
 |---|---|---|---|
-| Galaxy S8 | Exynos 8895 | 5.56 MH/s | 25 December 2026, 30-minute runs |
+| Galaxy S8 | Exynos 8895 | 5.90 MH/s | 26 December 2026, 30-minute runs |
 | Galaxy S9 | Exynos 9810 | 5.63 MH/s | November / December 2026, 20-minute runs |
 | Galaxy S10 | Exynos 9820 | 5.85 MH/s | November / December 2026, 20-minute runs |
 | Galaxy S20 | Exynos 990 | 6.50 MH/s | November / December 2026, 20-minute runs |
 
-- 5.56 MH/s is our main test S8. Four S8s with the current code ran at 5.44 to 5.60 MH/s, and the slowest is the
-  warmest. Per MHz of clock speed, the big cores of all four are within 0.3% of each other.
-- One S8 also held 5.60 MH/s for 90 minutes. The S10 and S20 held 5.84 and 6.33 MH/s for 3 hours.
-- 2.3 does more work per hash than 2.2, so every phone is about 10 to 16% slower than it was on 2.2. The unmodified
-  miner has no 2.3, so there is no "before" column.
+- 5.90 MH/s is one of our S8s. In two 30-minute runs of each version, taking turns, it made 5.60 MH/s with the
+  small-core code of 25 December and 5.90 MH/s with this release. A second S8 gained 4.9% the same way.
+- With the code of 25 December, four S8s ran at 5.44 to 5.60 MH/s, and the slowest was the warmest. Per MHz of clock
+  speed, the big cores of all four were within 0.3% of each other. One S8 held 5.60 MH/s for 90 minutes. The S10 and
+  S20 held 5.84 and 6.33 MH/s for 3 hours.
+- 2.3 does more work per hash than 2.2, so every phone is slower than it was on 2.2: the S8 now by about 5%, the
+  others by 10 to 16%. The unmodified miner has no 2.3, so there is no "before" column.
 
 <details>
 <summary>VerusHash 2.2, no longer used by the network (November 2026, against the unmodified miner built with the same compiler)</summary>
@@ -53,6 +55,16 @@ phone, its cooling and the room temperature. Other chips (Snapdragon, MediaTek) 
 Exynos phones above were measured.
 
 ## What is new: December 2026
+
+Changes in 3.8.3-4-percore4 since 3.8.3-4-percore3, the release of 25 December:
+
+| Change | Phones | Effect |
+|---|---|---|
+| New VerusHash 2.3 code for the small cores: the input stays in registers, the next round's key is loaded while the core waits for its jump, and the compiler schedules the code with timings that fit the S8's small cores | S8 | small cores 17% faster: 3,150 instead of 3,670 clock cycles per hash |
+
+**The S8 as a whole gained 5.4%** on one phone and 4.9% on another, two 30-minute runs of each version in turns; the
+big cores stayed within 0.4% of their speed before. Only the S8's small cores get the new code: it needs a Cortex-A53 next to the S8's
+Mongoose big cores, and VerusHash 2.3. The parts are explained [below](#what-we-learned-tuning-the-galaxy-s8).
 
 Changes in 3.8.3-4-percore3 since 3.8.3-4-percore2, the release of 3 December:
 
@@ -74,8 +86,8 @@ the benchmark showed it, so the tables here do not include this gain. The 5% is 
 another developer measured on an S9: a real hashrate 3 to 5% below the displayed one.
 
 **Do you have the new version?** The miner prints its version when it starts. On an S8 you can also look at the start log:
-the big cores (threads 4 to 7) must show `SEL 1778392455`; percore2 of 3 December shows `SEL 33561984`. If yours says
-percore2 but shows `SEL 1778392455`, it already has the same miner code.
+on VerusHash 2.3 the small cores (threads 0 to 3) must show `single-nonce lane code, SEL 252622536 (fold)`, where percore3
+shows `SEL 263296`, and the big cores (threads 4 to 7) `SEL 1778392455`, where percore2 of 3 December shows `SEL 33561984`.
 
 ## What you need
 
@@ -225,7 +237,7 @@ fastest on it.
 
 | Core type | Found in | Base version (from 2.2) | Hashes per step | On VerusHash 2.3 |
 |---|---|---|---|---|
-| Cortex-A53 | S8 small cores | fold + batched restore (263296) | 1 | same |
+| Cortex-A53 | S8 small cores | fold + batched restore (263296) | 1 | on the S8 its own version (252622536), see below |
 | Cortex-A55 | S9, S10, S20 small cores | lean + batched restore (396416) | 1 | same |
 | Mongoose M1/M2 | S8 big cores | threaded (7552) | 2 | its own version (1778392455), see below |
 | Mongoose M3 / M5 | S9, S20 big cores | lean (2467) | 3 | 4 hashes per step |
@@ -256,13 +268,26 @@ What the names mean:
     compute both and keep the right one, so there is nothing to guess wrong.
   - *Less moving of data:* a constant stays in a vector register, one AES round is computed once instead of
     several times, and the end of the hash input is written in two stores.
+- **The S8 small cores' own 2.3 version** is fold, plus:
+  - *Input in registers:* the 16 words of the hash input that the rounds read stay in vector registers. A 128-bit load
+    holds up the small core for 2 cycles, so this alone saved 94 cycles per hash. The short kinds of work exist in four
+    copies, one for each row of the input.
+  - *Work in the wait:* the jump to the next kind of work is never guessed right, and the core waits about 10 cycles for
+    it. The next round's two key words are loaded in that wait.
+  - *A fixed order for the end of each round,* written by hand, which also hands the key positions and the round
+    constant to the next round.
+  - *Other timings for the compiler:* clang's model of the Cortex-A53 says every vector instruction takes 6 cycles; the
+    S8's small cores run a dependent vector XOR in about 1. The Cortex-A55 model fits them better, so this code is
+    compiled with it.
+  - *A faster key restore,* scheduled by hand, eight positions at a time.
+  Other phones' Cortex-A53 cores keep 263296: the new version was only measured on the S8.
 - **4 hashes per step (2.3):** on 2.3 the S9's and S20's big cores measured faster with a fourth hash in
   flight; on 2.2 three stays best.
 
 You can see each thread's choice when the miner starts. On an S8:
 
 ```
-Verus thread 0: single-nonce lane code, SEL 263296 (fold)
+Verus thread 0 on cpu 0: single-nonce lane code, SEL 252622536 (fold)
 Verus thread 4 on cpu 4: VerusHash 2.3, 2 nonces per step (SEL 1778392455)
 ```
 
@@ -296,15 +321,16 @@ another ARM chip.
 ### Where the time goes
 
 One 2.3 hash takes an S8 big core (Mongoose M2, 2314 MHz) about 2,440 clock cycles, and a small core (Cortex-A53,
-1690 MHz) about 3,670. The four big cores make two thirds of the hashrate.
+1690 MHz) about 3,150 (3,670 before this release). The four big cores make about 64% of the hashrate.
 
 - **Wrong guesses cost the big cores a lot.** A core guesses where the next jump goes and starts working there. The
   jumps here depend on random data, so the guess is often wrong and that work is thrown away. A big core guessed wrong
   51 times per hash on 20 December and 34 times now. By our estimate, about 27 of the 34 are the choice between the
   eight kinds of work, which nothing can predict.
-- **The step that 2.3 added is the largest single piece of work:** 16% of a small core's time and about a quarter of a big core's.
+- **The step that 2.3 added is the largest single piece of work:** 16% of a small core's time before this release, and
+  about a quarter of a big core's.
 - **Memory is not the limit.** Waiting for memory costs under 1%, as long as the data lands in a good place.
-- **The final Haraka512 is only 4 to 5%,** so a faster version of it would hardly show.
+- **The final Haraka512 is only 4 to 6%,** so a faster version of it would hardly show.
 
 ### What made it faster
 
@@ -323,10 +349,28 @@ A line does not start where the line before it ended, because the builds and the
 On the small cores, choosing the place in memory gave 0.5 to 0.65%. Keeping their hash loop a function of its own gave
 2.6%: the compiler sometimes merged it into the code around it, and that version was slower.
 
+This release changes the small cores' 2.3 code step by step. Each step was measured on one small core, in four runs
+that took turns with the code of 25 December:
+
+| Change on the small cores | Clock cycles per hash |
+|---|---|
+| The release of 25 December | 3,672 |
+| The input stays in registers | 3,578 |
+| The next round's key words loaded while the jump is resolved, a constant key mask, the key restore by hand | 3,457 |
+| AES round keys loaded earlier, each divide's remainder used one step later, 15 key loads fewer | 3,382 |
+| Compiled with the Cortex-A55 timings | 3,326 |
+| The end of each round in a fixed order, handing the round constant and key positions on | 3,142 (-14.4%) |
+
+The whole S8 gained 5.4% and 4.9% on two phones. The big cores stayed within 0.4% of their speed before, and the
+phones ran 0.3 to 0.8 °C warmer.
+
 - **More instructions can be faster.** A big core now runs 15% more instructions per hash than on 20 December, but
   makes a third fewer wrong guesses. Each hash still takes less time, and the phones ran no hotter.
 - **The same trick loses on other cores.** Without the coin-toss jumps, the S10's Cortex-A75 was 0.2 to 1.2% slower. On
   the S8's own small cores a wrong guess costs about 7 cycles, and avoiding it costs 19.
+- **A small core gains from fewer vector instructions, not shorter chains.** Starting parts of the 2.3 step earlier
+  shortened its chain of dependent steps but added a vector instruction, and it lost or tied. The S8's small cores seem
+  to start at most one 128-bit vector instruction per cycle.
 - **A faster core is not yet a faster phone.** After a few minutes, heat decides the speed. So every change to the big
   cores had to win on at least two phones, over 20 to 30 minutes on all 8 cores, with old and new runs taking turns.
 - **Differences under 0.3% between two builds mean nothing.** Two builds of the same code differed by 0.24%.
@@ -350,21 +394,26 @@ On the small cores, choosing the place in memory gave 0.5 to 0.65%. Keeping thei
 | Letting the compiler optimise from a recorded run (PGO) | up to 1% fewer cycles on one big core, but the whole phone was 0.7 to 1.9% slower |
 | clang 18, 19 or 20 instead of 21 | 18 is 1.7% slower on the big cores, 19 and 20 make no measurable difference |
 | Slowing the small cores down to leave more heat for the big ones | whole phone 1.2 to 4.8% slower |
+| Two hashes per small-core thread, their rounds interleaved | 16% fewer cycles per round in a test program, but only with both hashes' input in registers, which do not fit; with the input loaded, 1.5% slower |
+| The small cores' key restore moved into the next hash | 14 cycles per hash faster in one build and 14 slower in another; the second key that it needs costs cache misses |
+| The small cores' jump index built with one instruction instead of two | 7 cycles per hash slower |
+| Parts of the 2.3 step started earlier on the small cores | 3 to 12 cycles per hash slower |
 
 </details>
 
 ### Heat and power matter as much as code
 
 - **Heat:** when an S8 gets warm, the system switches its big cores between 2314 and 2158 MHz, back and forth. On one
-  phone that cost 2.6 to 4.3%, about as much as all the code changes together gained. The two S8s that stay at
-  2314 MHz all the time are the two that reach 5.60 MH/s.
+  phone that cost 2.6 to 4.3%, about as much as all the big-core changes together gained. The two S8s that stay at
+  2314 MHz all the time are the two fastest.
 - **Power:** one S8 fell to 68% of its speed while it still reported full clock speed and was not hot. Its power chip was
   warning of low voltage thousands of times per second. After a new USB cable and a restart it was back to normal.
 
 ### Where it stands
 
-The S8's hash code is finished for now. The last ideas failed already in small test programs, and most of the wrong
-guesses that are left cannot be avoided. The S9, S10 and S20 still run the hash code of the 3 December release.
+The S8's hash code is finished for now. A cycle-by-cycle profile of the small cores' new code found nothing left that
+would gain even 0.1% of the phone, the last ideas for the big cores failed already in small test programs, and most of
+the wrong guesses that are left cannot be avoided. The S9, S10 and S20 still run the hash code of the 3 December release.
 
 ## For developers
 
