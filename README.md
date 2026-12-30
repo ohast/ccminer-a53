@@ -50,8 +50,10 @@ upstream in those 60 hours, so the comparison is the short one in the table.
 - The two benchmark rounds differ. The phone's clock was lower in round 2 (1690 instead of 1794 MHz), and the benchmark
   used upstream's program with the setting above, which does not reach cores that slept at the start (change 2).
 - In the 60 hours only three phones were still on upstream. They run Android 10 and the others Android 11, and one of
-  the three ran slow (about 2.3 MH/s). Against the three together this fork is 22 % ahead, against the healthiest of
-  them (about 3.3 MH/s) 11 %. Refused work was 0.3 % with both.
+  the three ran slow (2.74 MH/s). Against the three together this fork is 22 % ahead, against the healthiest of them
+  (3.35 MH/s) 11 %. Refused work was 0.3 % with both.
+- Phones of one model differ a lot from one another: the 35 on this fork that ran at least 30 of the 60 hours made from
+  3.24 to 4.11 MH/s each (median 3.76). Three phones are a thin base for a comparison.
 
 The benchmark rows compare upstream's default with the setting this fork makes the default, on upstream's own program,
 so they show change 1 only. All of this is from our own phones, which mine at about 78 °C. Your numbers will differ
