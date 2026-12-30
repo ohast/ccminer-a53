@@ -308,11 +308,17 @@ static void verus_scan_cpuinfo()
 		}
 	}
 	fclose(f);
+	/* fork: /proc/cpuinfo leaves out cores that are asleep when the miner starts; their entries stayed 0 and they ran the
+	 * code for big cores until the next start (SM-A520F: SEL 419, 2 nonces). This fork is for phones with only A53 cores:
+	 * when every core seen is an A53, the unseen ones are too. Not right for a phone whose big cores are asleep. */
+	bool seen = false, only_a53 = true;
+	for (int i = 0; i < 1024; i++) if (g_impl[i]) { seen = true; if (g_impl[i] != 0x41 || g_part[i] != 0xd03) only_a53 = false; }
+	if (seen && only_a53) for (int i = 0; i < 1024; i++) if (!g_impl[i]) { g_impl[i] = 0x41; g_part[i] = 0xd03; g_inorder[i] = 1; }
 }
 #if defined(VERUS_PERCORE) && defined(VERUS_PRISTINE)
 /* a Galaxy S8 (Exynos 8895): Mongoose M2 big cores next to its Cortex-A53s. The A53's 2.3 test forms were measured
  * only there, so only there does the A53 get one of them as its default */
-static bool verus_m2_phone()
+__attribute__((unused)) static bool verus_m2_phone()
 {
 	for (int i = 0; i < 1024; i++) if (g_impl[i] == 0x53 && g_part[i] == 0x001) return true;
 	return false;
@@ -1261,7 +1267,7 @@ extern "C" int scanhash_verus(int thr_id, struct work *work, uint32_t max_nonce,
 		 * thread, simpleperf 2026-11-11: 55.4 -> 48.1 mispredicts, 2376 -> 2135 instructions, 3322 -> 3076
 		 * cycles per hash, 506.5 -> 547.1 kH/s (+8.0%, two runs each; s128 without fold: 502). The A55 has its
 		 * own value below; other in-order cores (A510 ...) are not measured and keep the plain loop. */
-		if (sel1 == -1) { int cpu = sched_getcpu(); if (cpu >= 0 && cpu < 1024 && g_impl[cpu] == 0x41 && g_part[cpu] == 0xd03) use1 = (v23 && verus_m2_phone()) ? 252622536 : 263296;
+		if (sel1 == -1) { int cpu = sched_getcpu(); if (cpu >= 0 && cpu < 1024 && g_impl[cpu] == 0x41 && g_part[cpu] == 0xd03) use1 = v23 ? 252622536 : 263296;   /* fork: every A53, not only the S8's. 2026-12-28, 8 threads, 30 s, two rounds: Redmi Note 4X 3674 -> 4284 and 3675 -> 4318 kH/s, SM-A520F 3271 -> 4145 and 3256 -> 3409 (its clock was lower in round 2) */
 			/* Cortex-A55: one lane with lean + 16-bit journal + batched restore (396416). S9 / S10, one thread
 			 * (2026-11-13): plain loop 536.9 / 593.5 kH/s -> 396416 574.0 / 633.5 (+6.9% / +6.7%); 1152 +5.4%,
 			 * 263296 +6.3%. Sustained all-core on the S9: 6.068 -> 6.212 MH/s (A55 only). */
