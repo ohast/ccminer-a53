@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # termux-install.sh - set up Termux and build (or update) the newest Verus ccminer from this fork.
 #
-#   curl -fsSL https://raw.githubusercontent.com/zzpajk/ccminer-ARM-percore/main/tools/termux-install.sh -o ~/termux-install.sh
+#   curl -fsSL https://raw.githubusercontent.com/ohast/ccminer-a53/main/tools/termux-install.sh -o ~/termux-install.sh
 #   bash ~/termux-install.sh
 #
 # 1. updates Termux packages (answers all prompts, keeps existing config files)
 # 2. installs git, screen and the build dependencies
-# 3. clones github.com/zzpajk/ccminer-ARM-percore (branch main) into ~/ccminer,
+# 3. clones github.com/ohast/ccminer-a53 (branch main) into ~/ccminer,
 #    or, if it is already there, updates it to the newest commit
 # 4. builds with build-verus.sh -> ~/ccminer/ccminer-verus
 #    (the previous binary is kept as ccminer-verus.old)
@@ -18,7 +18,7 @@
 #   -b BRANCH      build another branch (default: main; "variants" = the test branch)
 # Nothing is started, no pool or wallet is configured.
 set -u
-REPO=https://github.com/zzpajk/ccminer-ARM-percore.git
+REPO=https://github.com/ohast/ccminer-a53.git
 BRANCH=main; DIR="$HOME/ccminer"; UPGRADE=1; BUILD=1
 while [ $# -gt 0 ]; do case "$1" in
 	--no-upgrade) UPGRADE=0; shift;;

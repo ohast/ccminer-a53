@@ -1,3 +1,97 @@
+# ccminer-a53
+
+A Verus (VerusHash 2.3) CPU miner for **phones that have only Cortex-A53 cores**, such as the Samsung Galaxy A5 2017
+(SM-A520F) and the Xiaomi Redmi Note 4X.
+
+It is a small fork of [zzpajk/ccminer-ARM-percore](https://github.com/zzpajk/ccminer-ARM-percore) (GPL-3.0), taken at
+version 3.8.3-4-percore4 (commit `27ad662`, 26 December 2026). **The hard work is upstream's:** they wrote the fast
+Cortex-A53 code and measured it on the Galaxy S8. This fork switches that code on for A53-only phones, which upstream
+does not own, and fixes one detail in how sleeping cores are recognised. Like upstream it has no dev fee, no donation
+code and no pool or wallet built in.
+
+**If your phone has any other kind of core, use upstream.** That means the Galaxy S8, S9, S10, S20 and most newer
+phones. This fork gives them nothing, and its second change can pick the wrong code there (see below).
+
+## What is changed (28 December 2026)
+
+Two changes in `verus/verusscan.cpp`, and the version label `3.8.3-4-percore4-a53.1`:
+
+1. **The fast VerusHash 2.3 code for the Cortex-A53 is the default on every A53.** Upstream turns it on only in a
+   Galaxy S8, because that is where it was measured. It is the setting `VERUS_SEL1=252622536`, so you can try it on
+   upstream's own program before you build anything.
+2. **Cores that are asleep when the miner starts get the A53 code too.** `/proc/cpuinfo` leaves sleeping cores out, so
+   they ran the code for big cores until the next start. When every core the miner can see is an A53, this fork takes
+   the unseen ones to be A53s as well. That is wrong for a phone whose big cores happen to be asleep, which is why this
+   fork is for A53-only phones.
+
+The two install scripts and the install lines further down fetch this repository instead of upstream. Nothing else
+is changed.
+
+## What it gains
+
+VerusHash 2.3, 8 threads, against upstream 3.8.3-4-percore4 on the same phone model:
+
+| Phone | Upstream | This fork | Gain | How it was measured |
+|---|---|---|---|---|
+| Redmi Note 4X | 3674 and 3675 kH/s | 4284 and 4318 kH/s | +17 % | 30-second benchmark on one phone, two rounds |
+| Redmi Note 4X | 3.55 ± 0.13 MH/s | 4.12 ± 0.24 MH/s | about +16 % | work a pool accepted, 21 minutes, 11 phones against 6 |
+| Galaxy A5 2017 | 3271 and 3256 kH/s | 4145 and 3409 kH/s | +27 % and +5 % | 30-second benchmark on one phone, two rounds |
+| Galaxy A5 2017 | 3.06 ± 0.02 MH/s | 3.72 ± 0.01 MH/s | about +10 to +20 % | work a pool accepted, 60 hours, 3 phones against 36 |
+
+"Work a pool accepted" counts the accepted shares times their difficulty, per phone. It is what a pool pays for, and
+it can differ from the speed the miner prints.
+
+**Redmi Note 4X: about 16 to 17 % faster.** Benchmark and pool agree. Over 60 hours, 34 of these phones on this fork
+averaged 4.31 ± 0.01 MH/s of accepted work, with 0.5 % of the work refused. No phone of this model was left on
+upstream in those 60 hours, so the comparison is the short one in the table.
+
+**Galaxy A5 2017: faster, somewhere between 10 and 20 %.** This one is less certain:
+
+- The two benchmark rounds differ. The phone's clock was lower in round 2 (1690 instead of 1794 MHz), and the benchmark
+  used upstream's program with the setting above, which does not reach cores that slept at the start (change 2).
+- In the 60 hours only three phones were still on upstream. They run Android 10 and the others Android 11, and one of
+  the three ran slow (about 2.3 MH/s). Against the three together this fork is 22 % ahead, against the healthiest of
+  them (about 3.3 MH/s) 11 %. Refused work was 0.3 % with both.
+
+The benchmark rows compare upstream's default with the setting this fork makes the default, on upstream's own program,
+so they show change 1 only. All of this is from our own phones, which mine at about 78 °C. Your numbers will differ
+with the clock speed, the heat and the cooling. Other A53-only phones and boards are not measured.
+
+Check your own phone without a pool:
+
+```bash
+VERUS_V23=1 ./ccminer-verus -a verus --benchmark -t 8 --time-limit 30
+```
+
+## Install
+
+In Termux (from F-Droid, not the Play Store):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ohast/ccminer-a53/main/tools/termux-install.sh -o ~/termux-install.sh
+bash ~/termux-install.sh
+```
+
+It builds the miner on the phone, in `~/ccminer`. Nothing is started and no pool or wallet is set. Pool, wallet, start
+and stop work exactly as in upstream's guide below.
+
+- We built our own programs with `build-verus.sh` in Termux on the phones: a Galaxy A5 2017 on Android 11 and a Redmi
+  Note 4X on Android 7. The install script is upstream's with only the address changed. From this address it has not
+  been run yet.
+- Build on the phone that will mine, or on one with the same Android version. A program built on our Android 11 phone
+  did not start on the same model with Android 10.
+
+## Thanks
+
+To [zzpajk](https://github.com/zzpajk/ccminer-ARM-percore) for the per-core miner and for writing down what was
+measured, and to the projects it stands on: [Oink70/CCminer-ARM-optimized](https://github.com/Oink70/CCminer-ARM-optimized)
+and [monkins1010/ccminer](https://github.com/monkins1010/ccminer/tree/ARM).
+
+---
+
+**Everything below is upstream's README, unchanged except for the two install lines.** "This fork", "we" and "our
+phones" below mean upstream and its phones (Galaxy S8, S9, S10, S20), not this fork.
+
 # ccminer-ARM-percore
 
 A Verus (VerusHash 2.3) CPU miner for ARM64 phones and boards, tuned per CPU core type.
@@ -117,7 +211,7 @@ Install Termux from [F-Droid](https://f-droid.org/packages/com.termux/) or its
 Open Termux and paste these two lines:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zzpajk/ccminer-ARM-percore/main/tools/termux-install.sh -o ~/termux-install.sh
+curl -fsSL https://raw.githubusercontent.com/ohast/ccminer-a53/main/tools/termux-install.sh -o ~/termux-install.sh
 bash ~/termux-install.sh
 ```
 
@@ -133,7 +227,7 @@ Then paste:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y curl
-curl -fsSL https://raw.githubusercontent.com/zzpajk/ccminer-ARM-percore/main/tools/userland-install.sh -o ~/userland-install.sh
+curl -fsSL https://raw.githubusercontent.com/ohast/ccminer-a53/main/tools/userland-install.sh -o ~/userland-install.sh
 bash ~/userland-install.sh
 ```
 
